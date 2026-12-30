@@ -116,6 +116,7 @@ function removeFromRack(rack, tile) {
 // Ends the turn; six scoreless turns in a row end the game.
 function next(state, scored) {
   state.scoreless = scored ? 0 : state.scoreless + 1;
+  state.hinted = false;
   if (state.scoreless >= 6) {
     for (const p of state.players) p.score -= rackValue(p);
     state.over = { reason: 'Six turns in a row without a score.', winner: leader(state.players) };
@@ -134,7 +135,7 @@ export function playMove(state, placed, isWord) {
     removeFromRack(player.rack, p.blank ? '?' : p.letter);
     s.board[p.r * SIZE + p.c] = { letter: p.letter, blank: p.blank };
   }
-  player.score += move.score;
+  player.score += s.hinted ? halve(move.score) : move.score;
   player.rack.push(...s.bag.splice(0, RACK - player.rack.length));
   if (!player.rack.length) {
     const other = s.players[1 - s.turn];
@@ -163,4 +164,76 @@ export function quit(state, who) {
   const s = copy(state);
   s.over = { reason: `${s.players[who].name} quit.`, winner: 1 - who };
   return s;
+}
+
+export const halve = score => Math.ceil(score / 2);
+
+export const useHint = state => ({ ...copy(state), hinted: true });
+
+const tries = new WeakMap(); // one search tree per word list
+function trieFor(list) {
+  if (!tries.has(list)) {
+    const root = {};
+    for (const word of list) {
+      if (word.length < 2 || word.length > SIZE) continue;
+      let node = root;
+      for (const ch of word) node = node[ch] ||= {};
+      node.end = true;
+    }
+    tries.set(list, root);
+  }
+  return tries.get(list);
+}
+
+// Best placement of each of the top words that can be made from this rack on this board.
+export function findHints(board, rack, list, isWord, limit = 3) {
+  const best = new Map();
+  const tile = (r, c) => (r < 0 || c < 0 || r >= SIZE || c >= SIZE ? null : board[r * SIZE + c]);
+  const opening = board.every(t => !t);
+  const left = [...rack];
+
+  for (const [dr, dc] of [[0, 1], [1, 0]]) {
+    // The word running across the direction of play if `letter` lands on (r, c).
+    const crossFits = (r, c, letter) => {
+      let word = letter;
+      for (let i = 1; tile(r - dc * i, c - dr * i); i++) word = tile(r - dc * i, c - dr * i).letter + word;
+      for (let i = 1; tile(r + dc * i, c + dr * i); i++) word += tile(r + dc * i, c + dr * i).letter;
+      return word.length === 1 || isWord(word);
+    };
+
+    const walk = (node, r, c, word, placed, linked) => {
+      if (node.end && linked && placed.length && !tile(r, c)) {
+        const move = evaluateMove(board, placed, isWord);
+        if (move.ok && !(best.get(word)?.score >= move.score))
+          best.set(word, { word, score: move.score, words: move.words.map(w => w.word), placed: [...placed] });
+      }
+      if (r >= SIZE || c >= SIZE) return;
+      const there = tile(r, c);
+      if (there) {
+        if (node[there.letter]) walk(node[there.letter], r + dr, c + dc, word + there.letter, placed, true);
+        return;
+      }
+      const touching = opening ? r === 7 && c === 7
+        : [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => tile(r + a, c + b));
+      const tried = new Set();
+      for (let i = 0; i < left.length; i++) {
+        const held = left[i];
+        if (tried.has(held)) continue;
+        tried.add(held);
+        for (const letter of held === '?' ? Object.keys(node).filter(k => k !== 'end') : [held]) {
+          if (!node[letter] || !crossFits(r, c, letter)) continue;
+          left.splice(i, 1);
+          placed.push({ r, c, letter, blank: held === '?' });
+          walk(node[letter], r + dr, c + dc, word + letter, placed, linked || touching);
+          placed.pop();
+          left.splice(i, 0, held);
+        }
+      }
+    };
+
+    for (let r = 0; r < SIZE; r++)
+      for (let c = 0; c < SIZE; c++)
+        if (!tile(r - dr, c - dc)) walk(trieFor(list), r, c, '', [], false);
+  }
+  return [...best.values()].sort((a, b) => b.score - a.score || a.word.localeCompare(b.word)).slice(0, limit);
 }

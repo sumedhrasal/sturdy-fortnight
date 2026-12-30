@@ -25,6 +25,7 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 .cell.tile { font-size: 4.2cqw; }
 .cell.pending { background: #ffc94d; box-shadow: inset 0 0 0 2px #2f6f4f; }
 .cell.last { background: #efc978; }
+.cell.suggested { font-size: 4.2cqw; font-weight: 700; color: rgba(34, 34, 34, .45); box-shadow: inset 0 0 0 2px #2f6f4f; }
 .tile small { position: absolute; right: 6%; bottom: 2%; font-size: .5em; font-weight: 400; }
 
 [data-drag] { touch-action: none; cursor: grab; }
@@ -40,10 +41,11 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 #rack .selected { outline: 3px solid #2f6f4f; transform: translateY(-3px); }
 #rack .used { visibility: hidden; }
 nav { display: flex; gap: 4px; padding: 6px 2px; }
-nav button { flex: 1; padding: .5em 0; font-size: .9rem; }
+nav button { flex: 1; padding: .5em 0; font-size: .82rem; }
 
 dialog { margin: auto; border: 0; border-radius: 10px; padding: 1.25rem; width: min(22rem, 92vw); text-align: center; }
 dialog::backdrop { background: rgba(40, 36, 30, .75); }
 dialog p { margin: .75rem 0; white-space: pre-line; }
 dialog div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 dialog div button { min-width: 2.6em; }
+dialog.list div { flex-direction: column; }

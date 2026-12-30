@@ -145,3 +145,43 @@ test('quitting hands the win to the other player', () => {
   assert.equal(g.over.winner, 0);
   assert.throws(() => R.passTurn(g), /over/i);
 });
+
+const HINT_WORDS = ['AT', 'TA', 'CAT', 'CATS', 'ACT', 'AS', 'ZA'];
+const hintSet = new Set(HINT_WORDS);
+const hints = (board, rack) => R.findHints(board, rack, HINT_WORDS, w => hintSet.has(w));
+
+test('hints give the three best different words, highest first', () => {
+  const h = hints(empty(), ['C', 'A', 'T', 'S']);
+  assert.equal(h.length, 3);
+  assert.equal(new Set(h.map(x => x.word)).size, 3);
+  assert.equal(h[0].word, 'CATS');
+  assert.ok(h[0].score >= h[1].score && h[1].score >= h[2].score);
+});
+
+test('every hint is a playable move with that score', () => {
+  const b = boardWith(lay('CAT', 7, 6));
+  const h = hints(b, ['S', 'Z', 'A']);
+  assert.ok(h.length > 0);
+  for (const x of h) {
+    const m = R.evaluateMove(b, x.placed, w => hintSet.has(w));
+    assert.equal(m.ok, true);
+    assert.equal(m.score, x.score);
+    assert.ok(x.words.includes(x.word));
+  }
+});
+
+test('hints use blanks and are empty when nothing fits', () => {
+  const [best] = hints(empty(), ['?', 'T']);
+  assert.deepEqual(best.placed.map(p => p.blank).sort(), [false, true]);
+  assert.deepEqual(hints(empty(), ['Q', 'V']), []);
+});
+
+test('a hint halves that turn only, rounding up', () => {
+  const g = R.useHint(game(['C', 'A', 'T', 'S', 'E'], ['E'], ['Q', 'U', 'I']));
+  const first = R.playMove(g, lay('CAT', 7, 6), isWord);
+  assert.equal(first.players[0].score, 5);
+  assert.equal(first.hinted, false);
+  const odd = R.playMove(R.useHint(game(['?', 'A', 'T', 'E'])), lay('cAT', 7, 6), w => w === 'CAT');
+  assert.equal(odd.players[0].score, 2);
+  assert.equal(R.halve(11), 6);
+});

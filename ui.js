@@ -1,4 +1,5 @@
-import { SIZE, RACK, VALUES, premiumAt, newGame, evaluateMove, playMove, passTurn, exchange, quit } from './rules.js';
+import { SIZE, RACK, VALUES, premiumAt, newGame, evaluateMove, playMove, passTurn, exchange, quit,
+  findHints, useHint, halve } from './rules.js';
 
 const KEY = 'word-tiles-game';
 const FUNNY = ['Captain Vowel', 'Sir Spells-a-Lot', 'Lady Blank Tile', 'The Q Hoarder', 'Waffle Wizard', 'Count Consonant',
@@ -13,17 +14,21 @@ let swapping = null;   // Set of rack indices while swapping
 let order = [];        // rack display order
 let lastMove = [];     // board indices of the previous play
 let words = null;
+let wordList = null;
+let hints = [];        // suggestions for this turn
+let shown = null;      // the suggestion drawn on the board
 
 const isWord = w => words.has(w);
 
 fetch('words.txt')
   .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
-  .then(t => { words = new Set(t.toUpperCase().split(/\s+/)); render(); })
+  .then(t => { wordList = t.toUpperCase().split(/\s+/); words = new Set(wordList); render(); })
   .catch(() => ask('Could not load the word list', 'Check your connection and reload the page.', []));
 
 // Shows a dialog and resolves with the chosen button's value. Escape only works if cancellable.
-function ask(title, text, choices, cancellable = false) {
+function ask(title, text, choices, cancellable = false, list = false) {
   const d = $('dialog');
+  d.classList.toggle('list', list);
   d.querySelector('h2').textContent = title;
   d.querySelector('p').textContent = text;
   return new Promise(resolve => {
@@ -83,6 +88,8 @@ function render() {
       const premium = premiumAt(r, c);
       if (premium) cell.classList.add(premium);
       cell.textContent = r === 7 && c === 7 ? '★' : LABEL[premium];
+      const ghost = shown?.placed.find(p => p.r === r && p.c === c);
+      if (ghost) { cell.classList.add('suggested'); cell.textContent = ghost.letter; }
     }
     cells.push(cell);
   }
@@ -101,6 +108,8 @@ function render() {
   }));
 
   let text = 'Drag a tile to the board, or tap a tile then a square.', tone = '', playable = false;
+  if (shown) text = `Hint: ${shown.word} for ${halve(shown.score)} points. Place the faded letters.`;
+  else if (state.hinted) text = 'Hint used: this turn scores half.';
   if (!words) text = 'Loading word list…';
   else if (swapping) text = 'Tap the tiles to swap, then press Swap again. Recall cancels.';
   else if (placed.length) {
@@ -110,21 +119,23 @@ function render() {
     text = move.ok
       ? `${move.words.map(w => `✓ ${w.word} ${w.score}`).join('   ')}${move.bingo ? '   +50 all tiles' : ''}   = ${move.score} points`
       : move.error;
+    if (move.ok && state.hinted) text += ` → ${halve(move.score)} with hint`;
   }
   $('status').textContent = text;
   $('status').className = tone;
 
   $('play').disabled = !playable;
-  $('recall').disabled = !placed.length && !swapping;
+  $('recall').disabled = !placed.length && !swapping && !shown;
   $('shuffle').disabled = !!swapping;
   $('swap').disabled = state.bag.length < RACK || placed.length > 0;
   $('swap').textContent = swapping ? `Swap ${swapping.size}` : 'Swap';
   $('pass').disabled = !!swapping;
+  $('hint').disabled = !words || !!swapping;
 
   if (state.over) {
     $('rack').replaceChildren();
     $('status').textContent = state.over.reason;
-    for (const id of ['recall', 'shuffle', 'swap', 'pass']) $(id).disabled = true;
+    for (const id of ['hint', 'recall', 'shuffle', 'swap', 'pass']) $(id).disabled = true;
     $('quit').textContent = 'New game';
   }
 }
@@ -210,7 +221,8 @@ document.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.
 
 function resetTurn() {
   placed = [];
-  selected = swapping = null;
+  selected = swapping = shown = null;
+  hints = [];
   order = state.players[state.turn].rack.map((_, i) => i);
 }
 
@@ -262,12 +274,39 @@ $('play').onclick = () => {
   if (state.over) return;
   const move = evaluateMove(state.board, placed, isWord);
   if (!move.ok) return;
-  const summary = `${me()} played ${move.words.map(w => w.word).join(', ')} for ${move.score} points.`;
+  const points = state.hinted ? halve(move.score) : move.score;
+  const summary = `${me()} played ${move.words.map(w => w.word).join(', ')} for ${points} points${state.hinted ? ' (hint used)' : ''}.`;
   lastMove = placed.map(p => p.r * SIZE + p.c);
   advance(playMove(state, placed, isWord), summary);
 };
 
-$('recall').onclick = () => { placed = []; selected = swapping = null; render(); };
+$('recall').onclick = () => { placed = []; selected = swapping = shown = null; render(); };
+
+$('hint').onclick = async () => {
+  if (state.over) return;
+  if (!state.hinted && !await ask('Use a hint?', 'Whatever you play this turn will score half.',
+    [['Show hints', true], ['Cancel', false]], true)) return;
+  if (!hints.length) {
+    $('status').textContent = 'Looking for words…';
+    await new Promise(resolve => setTimeout(resolve, 30)); // let the message paint
+    hints = findHints(state.board, state.players[state.turn].rack, wordList, isWord);
+  }
+  if (!hints.length) {
+    await ask('No words found', 'Try swapping or passing. No penalty.', [['OK', true]], true);
+    return render();
+  }
+  state = useHint(state);
+  save();
+  const pick = await ask('Top words', 'Points shown are after halving.', [
+    ...hints.map(h => {
+      const extra = h.words.filter(w => w !== h.word);
+      return [`${h.word} · ${halve(h.score)}${extra.length ? ` (also forms ${extra.join(', ')})` : ''}`, h];
+    }),
+    ['Close', null],
+  ], true, true);
+  if (pick) { shown = pick; placed = []; selected = null; }
+  render();
+};
 
 $('shuffle').onclick = () => { order.sort(() => Math.random() - 0.5); render(); };
 

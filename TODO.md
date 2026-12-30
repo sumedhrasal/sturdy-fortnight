@@ -10,6 +10,8 @@
 - Layout for phone and laptop
 - Drag tiles to place or move them; tap a placed tile to return it
 - Hints: top three words, with points halved for that turn
+- Published on GitHub Pages
+- Short read-me
 
 ## Pending
-- Try it on a real phone and iPad
+- Try it on a real iPad and phone, especially dragging

@@ -12,28 +12,34 @@
   <h1>Word Tiles</h1>
   <input id="name0" maxlength="16" placeholder="Player 1 (blank = surprise name)" autocomplete="off">
   <input id="name1" maxlength="16" placeholder="Player 2 (blank = surprise name)" autocomplete="off">
+  <label><input type="checkbox" id="face"> Sitting face to face</label>
   <button class="primary">Start game</button>
 </form>
 
 <main id="game" hidden>
-  <header>
-    <div class="player" id="p0"></div>
-    <div id="bag"></div>
-    <div class="player" id="p1"></div>
-  </header>
+  <section class="seat top"></section>
   <div id="board"></div>
-  <p id="status" aria-live="polite"></p>
-  <div id="rack"></div>
-  <nav>
-    <button id="play" class="primary">Play</button>
-    <button id="hint">Hint</button>
-    <button id="recall">Recall</button>
-    <button id="shuffle">Shuffle</button>
-    <button id="swap">Swap</button>
-    <button id="pass">Pass</button>
-    <button id="quit">Quit</button>
-  </nav>
+  <section class="seat"></section>
 </main>
+
+<template id="seat">
+  <p class="status" aria-live="polite"></p>
+  <div class="rack"></div>
+  <nav>
+    <button class="play primary">Play</button>
+    <button class="hint">Hint</button>
+    <button class="recall">Recall</button>
+    <button class="shuffle">Shuffle</button>
+    <button class="swap">Swap</button>
+    <button class="pass">Pass</button>
+    <button class="quit">Quit</button>
+  </nav>
+  <header class="scores">
+    <div class="player p0"></div>
+    <div class="middle"><span class="bag"></span><button type="button" class="view">Face to face</button></div>
+    <div class="player p1"></div>
+  </header>
+</template>
 
 <dialog id="dialog">
   <h2></h2>

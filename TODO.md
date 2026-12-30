@@ -12,6 +12,7 @@
 - Hints: top three words, with points halved for that turn
 - Published on GitHub Pages
 - Short read-me
+- Face-to-face layout with an on/off switch
 
 ## Pending
 - Try it on a real iPad and phone, especially dragging

@@ -4,6 +4,7 @@ A two-player word game for one shared phone, iPad or laptop.
 Play: https://sumedhrasal.github.io/sturdy-fortnight/
 
 ## Playing
+- Tick "Sitting face to face" (or press Face to face in the game) to give each player a rack on their own side.
 - Drag a tile to the board, or tap a tile then a square. Tap a placed tile to take it back.
 - Words are checked and scored before you press Play; invalid words cannot be played.
 - Hint shows the top three words. Using it halves that turn's score (rounded up).

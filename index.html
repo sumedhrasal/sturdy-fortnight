@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Tiles</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form id="setup">
+  <h1>Word Tiles</h1>
+  <input id="name0" maxlength="16" placeholder="Player 1 (blank = surprise name)" autocomplete="off">
+  <input id="name1" maxlength="16" placeholder="Player 2 (blank = surprise name)" autocomplete="off">
+  <button class="primary">Start game</button>
+</form>
+
+<main id="game" hidden>
+  <header>
+    <div class="player" id="p0"></div>
+    <div id="bag"></div>
+    <div class="player" id="p1"></div>
+  </header>
+  <div id="board"></div>
+  <p id="status" aria-live="polite"></p>
+  <div id="rack"></div>
+  <nav>
+    <button id="play" class="primary">Play</button>
+    <button id="recall">Recall</button>
+    <button id="shuffle">Shuffle</button>
+    <button id="swap">Swap</button>
+    <button id="pass">Pass</button>
+    <button id="quit">Quit</button>
+  </nav>
+</main>
+
+<dialog id="dialog">
+  <h2></h2>
+  <p></p>
+  <div></div>
+</dialog>
+
+<script type="module" src="ui.js"></script>
+</body>
+</html>

@@ -13,6 +13,8 @@
 - Published on GitHub Pages
 - Short read-me
 - Face-to-face layout with an on/off switch
+- Player 1 always starts
+- Sizes scale with the screen; board fills an iPad
 
 ## Pending
 - Try it on a real iPad and phone, especially dragging

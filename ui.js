@@ -296,10 +296,9 @@ $('setup').onsubmit = e => {
   const pool = [...FUNNY];
   const names = [0, 1].map(i => $(`name${i}`).value.trim() || pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   state = newGame(names);
-  const [a, b] = state.opening.map(t => (t === '?' ? 'a blank' : t));
   save();
   resetTurn();
-  handOver(`${names[0]} drew ${a}, ${names[1]} drew ${b}. ${me()} starts.`);
+  handOver(`${me()} starts.`);
 };
 
 function play() {

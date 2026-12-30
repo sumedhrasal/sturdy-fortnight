@@ -43,8 +43,7 @@ test('new game deals seven tiles each', () => {
   const g = R.newGame(['A', 'B']);
   assert.deepEqual(g.players.map(p => p.rack.length), [7, 7]);
   assert.equal(g.bag.length, 86);
-  assert.ok(g.turn === 0 || g.turn === 1);
-  assert.equal(g.opening.length, 2);
+  assert.equal(g.turn, 0); // player 1 always starts
 });
 
 test('first word doubles through the centre', () => {

@@ -25,14 +25,10 @@ export const createBag = () => shuffle(Object.entries(TILES).flatMap(([k, [n]]) 
 
 export function newGame(names) {
   const bag = createBag();
-  // Official start: each draws one tile; closest to A goes first, a blank beats A.
-  const rank = t => (t === '?' ? '@' : t);
-  let opening;
-  do opening = shuffle([...bag]).slice(0, 2); while (opening[0] === opening[1]);
   return {
     board: Array(SIZE * SIZE).fill(null),
     players: names.map(name => ({ name, rack: bag.splice(0, RACK), score: 0 })),
-    bag, opening, turn: rank(opening[0]) < rank(opening[1]) ? 0 : 1, scoreless: 0, over: null,
+    bag, turn: 0, scoreless: 0, over: null,
   };
 }
 

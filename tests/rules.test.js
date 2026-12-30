@@ -184,3 +184,10 @@ test('a hint halves that turn only, rounding up', () => {
   assert.equal(odd.players[0].score, 2);
   assert.equal(R.halve(11), 6);
 });
+
+test('turns work without structuredClone (iPadOS 14)', () => {
+  const real = globalThis.structuredClone;
+  delete globalThis.structuredClone;
+  try { assert.equal(R.passTurn(R.newGame(['A', 'B'])).turn, 1); }
+  finally { globalThis.structuredClone = real; }
+});

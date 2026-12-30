@@ -95,7 +95,7 @@ export function evaluateMove(board, placed, isWord) {
 
 const copy = state => {
   if (state.over) throw new Error('The game is over.');
-  return structuredClone(state);
+  return JSON.parse(JSON.stringify(state)); // structuredClone needs iPadOS 15.4
 };
 
 const rackValue = p => p.rack.reduce((s, t) => s + VALUES[t], 0);

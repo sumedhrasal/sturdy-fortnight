@@ -36,7 +36,15 @@ fetch('words.txt')
   .then(t => { wordList = t.toUpperCase().split(/\s+/); words = new Set(wordList); render(); })
   .catch(() => ask('Could not load the word list', 'Check your connection and reload the page.', []));
 
-// Shows a dialog and resolves with the chosen button's value. Escape only works if cancellable.
+// iPadOS 14 has no dvh, so the screen height comes from here.
+const setHeight = () => document.documentElement.style.setProperty('--vh', `${innerHeight / 100}px`);
+addEventListener('resize', setHeight);
+setHeight();
+
+// Shows a popup and resolves with the chosen button's value. Escape only works if cancellable.
+let onEscape = null;
+addEventListener('keydown', e => { if (e.key === 'Escape') onEscape?.(); });
+
 function ask(title, text, choices, cancellable = false, list = false, player = state?.turn) {
   const d = $('dialog');
   d.classList.toggle('flipped', flipped(player));
@@ -44,11 +52,11 @@ function ask(title, text, choices, cancellable = false, list = false, player = s
   d.querySelector('h2').textContent = title;
   d.querySelector('p').textContent = text;
   return new Promise(resolve => {
-    const done = value => { d.onclose = null; d.close(); resolve(value); };
-    d.onclose = () => { if (!d.open) d.showModal(); }; // repeated Escape can force it shut
-    d.querySelector('div').replaceChildren(...choices.map(([label, value]) => button(label, '', () => done(value))));
-    d.oncancel = e => { e.preventDefault(); if (cancellable) done(null); };
-    d.showModal();
+    const done = value => { d.hidden = true; onEscape = null; resolve(value); };
+    d.querySelector('.choices').replaceChildren(...choices.map(([label, value]) => button(label, '', () => done(value))));
+    onEscape = cancellable ? () => done(null) : null;
+    d.hidden = false;
+    d.querySelector('button')?.focus();
   });
 }
 

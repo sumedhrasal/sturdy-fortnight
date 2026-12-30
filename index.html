@@ -41,11 +41,14 @@
   </header>
 </template>
 
-<dialog id="dialog">
-  <h2></h2>
-  <p></p>
-  <div></div>
-</dialog>
+<!-- Not a <dialog>: iPadOS before 15.4 cannot open one. -->
+<div id="dialog" hidden>
+  <div class="box" role="dialog" aria-modal="true">
+    <h2></h2>
+    <p></p>
+    <div class="choices"></div>
+  </div>
+</div>
 
 <script type="module" src="ui.js"></script>
 </body>

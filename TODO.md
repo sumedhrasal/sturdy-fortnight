@@ -15,6 +15,7 @@
 - Face-to-face layout with an on/off switch
 - Player 1 always starts
 - Sizes scale with the screen; board fills an iPad
+- Fix for older iPads (iPadOS 14): Play, popups and board size
 
 ## Pending
 - Try it on a real iPad and phone, especially dragging

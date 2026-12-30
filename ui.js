@@ -72,6 +72,8 @@ function render() {
     const pending = placed.find(p => p.r === r && p.c === c);
     const tile = pending || state.board[i];
     const cell = button('', 'cell', () => tapCell(r, c));
+    cell.dataset.cell = i;
+    if (pending) cell.dataset.drag = '';
     if (tile) {
       cell.classList.add('tile');
       if (pending) cell.classList.add('pending');
@@ -91,12 +93,14 @@ function render() {
     const t = button('', 'tile', () => tapRack(i));
     tileContent(t, rack[i] === '?' ? '' : rack[i], VALUES[rack[i]]);
     t.setAttribute('aria-label', rack[i] === '?' ? 'blank tile' : rack[i]);
+    t.dataset.rack = i;
+    if (!swapping) t.dataset.drag = '';
     if (placed.some(p => p.from === i)) t.classList.add('used');
     if (selected === i || swapping?.has(i)) t.classList.add('selected');
     return t;
   }));
 
-  let text = 'Tap a tile, then a square.', tone = '', playable = false;
+  let text = 'Drag a tile to the board, or tap a tile then a square.', tone = '', playable = false;
   if (!words) text = 'Loading word list…';
   else if (swapping) text = 'Tap the tiles to swap, then press Swap again. Recall cancels.';
   else if (placed.length) {
@@ -135,7 +139,10 @@ async function tapCell(r, c) {
   const at = placed.findIndex(p => p.r === r && p.c === c);
   if (at >= 0) { placed.splice(at, 1); return render(); }
   if (selected === null || swapping || state.board[r * SIZE + c]) return;
-  const from = selected;
+  await place(selected, r, c);
+}
+
+async function place(from, r, c) {
   let letter = state.players[state.turn].rack[from];
   const blank = letter === '?';
   if (blank) {
@@ -146,6 +153,60 @@ async function tapCell(r, c) {
   selected = null;
   render();
 }
+
+// Dragging: rack → board, board → board, board → rack. A press that barely moves stays a normal tap.
+let drag = null;
+let dragged = false; // swallows the click that can follow a drag
+
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-drag]');
+  if (el && e.isPrimary && e.button === 0) drag = { el, x: e.clientX, y: e.clientY, ghost: null };
+});
+
+document.addEventListener('pointermove', e => {
+  if (!drag || !e.isPrimary) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    drag.ghost = drag.el.cloneNode(true);
+    drag.ghost.classList.add('ghost');
+    drag.ghost.classList.remove('selected');
+    document.body.append(drag.ghost);
+    drag.el.classList.add('lifted');
+  }
+  drag.ghost.style.left = `${e.clientX}px`;
+  drag.ghost.style.top = `${e.clientY}px`;
+});
+
+function endDrag(e, cancelled) {
+  if (!drag || !e.isPrimary) return;
+  const { el, ghost } = drag;
+  drag = null;
+  if (!ghost) return;
+  ghost.remove();
+  el.classList.remove('lifted');
+  dragged = true;
+  setTimeout(() => { dragged = false; });
+  if (cancelled) return;
+
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const cell = under?.closest('[data-cell]');
+  const i = cell ? Number(cell.dataset.cell) : null;
+  const r = Math.floor(i / SIZE), c = i % SIZE;
+  const moving = el.dataset.cell === undefined ? null
+    : placed.find(p => p.r * SIZE + p.c === Number(el.dataset.cell));
+
+  if (cell && !state.board[i] && !placed.some(p => p.r === r && p.c === c)) {
+    if (moving) { moving.r = r; moving.c = c; render(); }
+    else place(Number(el.dataset.rack), r, c);
+  } else if (moving && under?.closest('#rack')) {
+    placed.splice(placed.indexOf(moving), 1);
+    render();
+  }
+}
+
+document.addEventListener('pointerup', e => endDrag(e, false));
+document.addEventListener('pointercancel', e => endDrag(e, true));
+document.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 function resetTurn() {
   placed = [];
